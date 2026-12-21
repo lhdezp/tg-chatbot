@@ -556,14 +556,37 @@ class BroadcastRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def create(self, *, admin_id: int, text: str, total: int) -> Broadcast:
-        broadcast = Broadcast(admin_id=admin_id, text=text, total=total)
+    async def create(
+        self,
+        *,
+        admin_id: int,
+        text: str,
+        total: int,
+        scheduled_at: datetime | None = None,
+        admin_chat_id: int | None = None,
+    ) -> Broadcast:
+        broadcast = Broadcast(
+            admin_id=admin_id,
+            text=text,
+            total=total,
+            scheduled_at=scheduled_at,
+            admin_chat_id=admin_chat_id,
+        )
         self.session.add(broadcast)
         await self.session.flush()
         return broadcast
 
     async def get(self, broadcast_id: int) -> Broadcast | None:
         return await self.session.get(Broadcast, broadcast_id)
+
+    async def set_notification_target(
+        self, broadcast_id: int, *, admin_chat_id: int, status_message_id: int
+    ) -> None:
+        await self.session.execute(
+            update(Broadcast)
+            .where(Broadcast.id == broadcast_id)
+            .values(admin_chat_id=admin_chat_id, status_message_id=status_message_id)
+        )
 
     async def update_progress(self, broadcast_id: int, *, sent: int, failed: int) -> None:
         await self.session.execute(
@@ -572,17 +595,107 @@ class BroadcastRepository:
             .values(sent=sent, failed=failed, status=BroadcastStatus.RUNNING.value)
         )
 
-    async def finish(self, broadcast_id: int, *, sent: int, failed: int) -> None:
+    async def finish(
+        self,
+        broadcast_id: int,
+        *,
+        sent: int,
+        failed: int,
+        status: BroadcastStatus = BroadcastStatus.DONE,
+        error: str | None = None,
+    ) -> None:
         await self.session.execute(
             update(Broadcast)
             .where(Broadcast.id == broadcast_id)
             .values(
                 sent=sent,
                 failed=failed,
-                status=BroadcastStatus.DONE.value,
+                status=status.value,
+                error=error,
                 finished_at=func.now(),
             )
         )
+
+    async def is_cancel_requested(self, broadcast_id: int) -> bool:
+        value = await self.session.scalar(
+            select(Broadcast.cancel_requested).where(Broadcast.id == broadcast_id)
+        )
+        return bool(value)
+
+    async def request_cancel(self, broadcast_id: int) -> str | None:
+        """Flag a running broadcast for cancellation or cancel a pending one.
+
+        Returns the status the broadcast had before the request, or None if it
+        does not exist.
+        """
+        broadcast = await self.get(broadcast_id)
+        if broadcast is None:
+            return None
+        previous = broadcast.status
+        if previous not in (
+            BroadcastStatus.PENDING.value,
+            BroadcastStatus.RUNNING.value,
+        ):
+            return previous
+        values: dict[str, object] = {"cancel_requested": True}
+        if previous == BroadcastStatus.PENDING.value:
+            values["status"] = BroadcastStatus.CANCELLED.value
+            values["finished_at"] = func.now()
+        await self.session.execute(
+            update(Broadcast)
+            .where(Broadcast.id == broadcast_id, Broadcast.status == previous)
+            .values(**values)
+        )
+        return previous
+
+    async def claim_due(self, now: datetime) -> list[Broadcast]:
+        """Claim scheduled broadcasts whose time has come (single runner)."""
+        due_ids = list(
+            await self.session.scalars(
+                select(Broadcast.id)
+                .where(
+                    Broadcast.status == BroadcastStatus.PENDING.value,
+                    Broadcast.scheduled_at.is_not(None),
+                    Broadcast.scheduled_at <= now,
+                    Broadcast.cancel_requested.is_(False),
+                )
+                .with_for_update(skip_locked=True)
+            )
+        )
+        if not due_ids:
+            return []
+        await self.session.execute(
+            update(Broadcast)
+            .where(Broadcast.id.in_(due_ids))
+            .values(status=BroadcastStatus.RUNNING.value)
+            .execution_options(synchronize_session=False)
+        )
+        result = await self.session.scalars(
+            select(Broadcast).where(Broadcast.id.in_(due_ids))
+        )
+        return list(result)
+
+    async def fail_interrupted(self) -> int:
+        """Mark broadcasts left unfinished by a previous process as failed."""
+        result = await self.session.execute(
+            update(Broadcast)
+            .where(
+                or_(
+                    Broadcast.status == BroadcastStatus.RUNNING.value,
+                    Broadcast.status == BroadcastStatus.PENDING.value,
+                ),
+                or_(
+                    Broadcast.scheduled_at.is_(None),
+                    Broadcast.status == BroadcastStatus.RUNNING.value,
+                ),
+            )
+            .values(
+                status=BroadcastStatus.FAILED.value,
+                error="Interrupted before completion",
+                finished_at=func.now(),
+            )
+        )
+        return int(result.rowcount or 0)
 
     async def add_deliveries(
         self, broadcast_id: int, deliveries: list[tuple[int, bool, str | None]]

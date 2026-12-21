@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     # Broadcast.
     broadcast_concurrency: int = 20
     broadcast_retry_attempts: int = 3
+    broadcast_schedule_poll_seconds: int = 5
 
     @field_validator("telegram_admin_ids", mode="before")
     @classmethod

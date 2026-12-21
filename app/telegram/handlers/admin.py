@@ -4,13 +4,14 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
 from app.config import Settings
-from app.db.models import Role
+from app.db.models import BroadcastStatus, Role
 from app.db.repositories import (
     BroadcastRepository,
     ConversationRepository,
@@ -21,8 +22,12 @@ from app.db.repositories import (
 )
 from app.db.session import Database
 from app.services.background import schedule_background
-from app.services.broadcast import run_broadcast
-from app.telegram.keyboards import broadcast_confirm_keyboard
+from app.services.broadcast import request_broadcast_cancel, run_broadcast
+from app.telegram.keyboards import (
+    broadcast_cancel_keyboard,
+    broadcast_confirm_keyboard,
+    markup,
+)
 from app.telegram.middlewares import Actor
 from app.telegram.texts import t
 
@@ -30,10 +35,22 @@ logger = logging.getLogger(__name__)
 
 router = Router(name="admin")
 
+MAX_BROADCAST_CHARS = 4096
+
 
 class BroadcastFlow(StatesGroup):
     text = State()
     confirm = State()
+    schedule_at = State()
+
+
+def _parse_schedule(raw: str) -> datetime | None:
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M"):
+        try:
+            return datetime.strptime(raw, fmt).replace(tzinfo=UTC)
+        except ValueError:
+            continue
+    return None
 
 
 def _parse_user_id(message: Message) -> int | None:
@@ -202,6 +219,11 @@ async def enter_broadcast_text(
     text = (message.text or "").strip()
     if not text:
         return
+    if len(text) > MAX_BROADCAST_CHARS:
+        await message.answer(
+            t(actor.language, "admin_broadcast_too_long", max=MAX_BROADCAST_CHARS)
+        )
+        return
     async with db.session() as session:
         total = len(await UserRepository(session).broadcast_recipient_ids())
     if total == 0:
@@ -217,7 +239,8 @@ async def enter_broadcast_text(
 
 
 @router.callback_query(
-    StateFilter(BroadcastFlow.confirm), F.data.in_({"bc:send", "bc:cancel"})
+    StateFilter(BroadcastFlow.confirm),
+    F.data.in_({"bc:send", "bc:schedule", "bc:cancel"}),
 )
 async def confirm_broadcast(
     callback: CallbackQuery,
@@ -229,32 +252,58 @@ async def confirm_broadcast(
     if not actor.is_admin:
         await callback.answer(t(actor.language, "admin_only"), show_alert=True)
         return
-    await callback.answer()
     if callback.data == "bc:cancel":
+        await callback.answer()
         await state.clear()
         await callback.message.edit_text(t(actor.language, "admin_broadcast_cancelled"))
         return
 
     data = await state.get_data()
     text = str(data.get("broadcast_text") or "")
+    if callback.data == "bc:schedule":
+        await callback.answer()
+        if not text:
+            return
+        await state.set_state(BroadcastFlow.schedule_at)
+        await callback.message.edit_text(
+            t(actor.language, "admin_broadcast_ask_schedule")
+        )
+        return
+
+    await callback.answer()
     await state.clear()
     if not text:
         return
 
     async with db.session() as session:
-        recipients = await UserRepository(session).broadcast_recipient_ids()
-        total = len(recipients)
+        total = len(await UserRepository(session).broadcast_recipient_ids())
         if total == 0:
             await callback.message.edit_text(t(actor.language, "admin_broadcast_empty"))
             return
         broadcast = await BroadcastRepository(session).create(
-            admin_id=actor.id, text=text, total=total
+            admin_id=actor.id,
+            text=text,
+            total=total,
+            admin_chat_id=callback.message.chat.id,
         )
         broadcast_id = broadcast.id
 
-    await callback.message.edit_text(
-        t(actor.language, "admin_broadcast_started", total=total)
-    )
+    status_message_id: int | None
+    try:
+        await callback.message.edit_text(
+            t(actor.language, "admin_broadcast_started", total=total),
+            reply_markup=broadcast_cancel_keyboard(actor.language, broadcast_id),
+        )
+        status_message_id = callback.message.message_id
+    except TelegramAPIError:
+        status_message_id = None
+    if status_message_id is not None:
+        async with db.session() as session:
+            await BroadcastRepository(session).set_notification_target(
+                broadcast_id,
+                admin_chat_id=callback.message.chat.id,
+                status_message_id=status_message_id,
+            )
     schedule_background(
         run_broadcast(
             bot=callback.bot,
@@ -263,7 +312,93 @@ async def confirm_broadcast(
             broadcast_id=broadcast_id,
             text=text,
             admin_chat_id=callback.message.chat.id,
-            status_message_id=callback.message.message_id,
+            status_message_id=status_message_id,
             language=actor.language,
         )
+    )
+
+
+@router.message(StateFilter(BroadcastFlow.schedule_at), F.text, ~F.text.startswith("/"))
+async def enter_broadcast_schedule(
+    message: Message, actor: Actor, state: FSMContext, db: Database
+) -> None:
+    if not actor.is_admin:
+        await state.clear()
+        return
+    raw = (message.text or "").strip()
+    scheduled_at = _parse_schedule(raw)
+    if scheduled_at is None or scheduled_at <= datetime.now(UTC):
+        await message.answer(t(actor.language, "admin_broadcast_schedule_invalid"))
+        return
+    data = await state.get_data()
+    text = str(data.get("broadcast_text") or "")
+    if not text:
+        await state.clear()
+        return
+    async with db.session() as session:
+        total = len(await UserRepository(session).broadcast_recipient_ids())
+        if total == 0:
+            await state.clear()
+            await message.answer(t(actor.language, "admin_broadcast_empty"))
+            return
+        broadcast = await BroadcastRepository(session).create(
+            admin_id=actor.id,
+            text=text,
+            total=total,
+            scheduled_at=scheduled_at,
+            admin_chat_id=message.chat.id,
+        )
+        broadcast_id = broadcast.id
+    await state.clear()
+    sent = await message.answer(
+        t(
+            actor.language,
+            "admin_broadcast_scheduled",
+            when=scheduled_at.strftime("%Y-%m-%d %H:%M"),
+        ),
+        reply_markup=broadcast_cancel_keyboard(actor.language, broadcast_id),
+    )
+    async with db.session() as session:
+        await BroadcastRepository(session).set_notification_target(
+            broadcast_id,
+            admin_chat_id=message.chat.id,
+            status_message_id=sent.message_id,
+        )
+
+
+@router.callback_query(F.data.startswith("bc:stop:"))
+async def cancel_broadcast(
+    callback: CallbackQuery, actor: Actor, db: Database
+) -> None:
+    if not actor.is_admin:
+        await callback.answer(t(actor.language, "admin_only"), show_alert=True)
+        return
+    try:
+        broadcast_id = int((callback.data or "").split(":")[2])
+    except (ValueError, IndexError):
+        await callback.answer(t(actor.language, "callback_expired"), show_alert=True)
+        return
+    async with db.session() as session:
+        previous = await BroadcastRepository(session).request_cancel(broadcast_id)
+    if previous is None:
+        await callback.answer(t(actor.language, "callback_expired"), show_alert=True)
+        return
+    if previous == BroadcastStatus.PENDING.value:
+        await callback.answer()
+        try:
+            await callback.message.edit_text(
+                t(actor.language, "admin_broadcast_cancelled"),
+                reply_markup=markup([]),
+            )
+        except TelegramAPIError:
+            pass
+        return
+    if previous == BroadcastStatus.RUNNING.value:
+        request_broadcast_cancel(broadcast_id)
+        await callback.answer(
+            t(actor.language, "admin_broadcast_stop_requested"), show_alert=True
+        )
+        return
+    await callback.answer(
+        t(actor.language, "admin_broadcast_not_active"), show_alert=True
     )

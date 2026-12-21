@@ -119,7 +119,21 @@ def broadcast_confirm_keyboard(language: str) -> InlineKeyboardMarkup:
         [
             [
                 (t(language, "admin_broadcast_confirm"), "bc:send"),
-                (t(language, "admin_broadcast_cancel"), "bc:cancel"),
+                (t(language, "admin_broadcast_schedule_button"), "bc:schedule"),
+            ],
+            [(t(language, "admin_broadcast_cancel"), "bc:cancel")],
+        ]
+    )
+
+
+def broadcast_cancel_keyboard(language: str, broadcast_id: int) -> InlineKeyboardMarkup:
+    return markup(
+        [
+            [
+                (
+                    t(language, "admin_broadcast_cancel_button"),
+                    f"bc:stop:{broadcast_id}",
+                )
             ]
         ]
     )

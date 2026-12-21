@@ -196,11 +196,24 @@ _TEXTS: dict[str, dict[str, str]] = {
             "• Tickets abiertos: {tickets}"
         ),
         "admin_broadcast_prompt": "Envía el texto del mensaje masivo. /cancelar para salir.",
-        "admin_broadcast_preview": (
-            "Vista previa:\n\n{text}\n\nSe enviará a {total} usuarios. ¿Confirmas?"
+        "admin_broadcast_too_long": (
+            "El texto supera el máximo de {max} caracteres de Telegram."
         ),
-        "admin_broadcast_confirm": "Enviar",
+        "admin_broadcast_preview": (
+            "Vista previa:\n\n{text}\n\nSe enviará a {total} usuarios. ¿Qué haces?"
+        ),
+        "admin_broadcast_confirm": "Enviar ahora",
+        "admin_broadcast_schedule_button": "Programar",
         "admin_broadcast_cancel": "Cancelar",
+        "admin_broadcast_ask_schedule": (
+            "Envía la fecha y hora en UTC con formato AAAA-MM-DD HH:MM "
+            "(por ejemplo 2026-12-25 18:30). /cancelar para salir."
+        ),
+        "admin_broadcast_schedule_invalid": (
+            "Fecha no válida. Usa AAAA-MM-DD HH:MM en UTC y una fecha futura."
+        ),
+        "admin_broadcast_scheduled": "Envío programado para {when} UTC.",
+        "admin_broadcast_cancel_button": "Cancelar envío",
         "admin_broadcast_empty": "No hay usuarios para enviar.",
         "admin_broadcast_started": "Enviando a {total} usuarios…",
         "admin_broadcast_progress": "Enviando… {sent}/{total} entregados, {failed} fallidos",
@@ -209,6 +222,13 @@ _TEXTS: dict[str, dict[str, str]] = {
         ),
         "admin_broadcast_failed": "El envío falló: {error}",
         "admin_broadcast_cancelled": "Envío cancelado.",
+        "admin_broadcast_stopped": (
+            "Envío cancelado: {sent} entregados, {failed} fallidos de {total}."
+        ),
+        "admin_broadcast_stop_requested": (
+            "Cancelación solicitada; el envío se detendrá en breve."
+        ),
+        "admin_broadcast_not_active": "El envío ya no está activo.",
         "admin_users_header": "Últimos usuarios:",
         "admin_user_line": "{id} · @{username} · {name} · {role} · {status}",
         "admin_user_blocked": "bloqueado",
@@ -414,11 +434,24 @@ _TEXTS: dict[str, dict[str, str]] = {
             "• Open tickets: {tickets}"
         ),
         "admin_broadcast_prompt": "Send the broadcast text. /cancelar to exit.",
-        "admin_broadcast_preview": (
-            "Preview:\n\n{text}\n\nIt will be sent to {total} users. Confirm?"
+        "admin_broadcast_too_long": (
+            "The text exceeds Telegram's maximum of {max} characters."
         ),
-        "admin_broadcast_confirm": "Send",
+        "admin_broadcast_preview": (
+            "Preview:\n\n{text}\n\nIt will be sent to {total} users. What do you want to do?"
+        ),
+        "admin_broadcast_confirm": "Send now",
+        "admin_broadcast_schedule_button": "Schedule",
         "admin_broadcast_cancel": "Cancel",
+        "admin_broadcast_ask_schedule": (
+            "Send the date and time in UTC using YYYY-MM-DD HH:MM "
+            "(for example 2026-12-25 18:30). /cancelar to exit."
+        ),
+        "admin_broadcast_schedule_invalid": (
+            "Invalid date. Use YYYY-MM-DD HH:MM in UTC and a future date."
+        ),
+        "admin_broadcast_scheduled": "Broadcast scheduled for {when} UTC.",
+        "admin_broadcast_cancel_button": "Cancel broadcast",
         "admin_broadcast_empty": "There are no users to send to.",
         "admin_broadcast_started": "Sending to {total} users…",
         "admin_broadcast_progress": "Sending… {sent}/{total} delivered, {failed} failed",
@@ -427,6 +460,13 @@ _TEXTS: dict[str, dict[str, str]] = {
         ),
         "admin_broadcast_failed": "Broadcast failed: {error}",
         "admin_broadcast_cancelled": "Broadcast cancelled.",
+        "admin_broadcast_stopped": (
+            "Broadcast cancelled: {sent} delivered, {failed} failed out of {total}."
+        ),
+        "admin_broadcast_stop_requested": (
+            "Cancellation requested; the broadcast will stop shortly."
+        ),
+        "admin_broadcast_not_active": "The broadcast is no longer active.",
         "admin_users_header": "Recent users:",
         "admin_user_line": "{id} · @{username} · {name} · {role} · {status}",
         "admin_user_blocked": "blocked",

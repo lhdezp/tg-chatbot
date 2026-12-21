@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import suppress
 
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -16,6 +17,7 @@ from app.core.crypto import SecretBox
 from app.db.session import Database
 from app.rag.embeddings import Embedder
 from app.rag.vector_store import RagService
+from app.services.broadcast import run_broadcast_scheduler
 from app.services.chat import ChatService
 from app.telegram.middlewares import UserMiddleware
 from app.telegram.routers import build_root_router
@@ -100,6 +102,10 @@ async def main() -> None:
     dispatcher.callback_query.outer_middleware(user_middleware)
     dispatcher.include_router(build_root_router())
 
+    scheduler_task = asyncio.create_task(
+        run_broadcast_scheduler(bot=bot, db=db, settings=settings)
+    )
+
     try:
         await bot.set_my_commands(build_commands())
         try:
@@ -111,6 +117,9 @@ async def main() -> None:
             bot, allowed_updates=dispatcher.resolve_used_update_types()
         )
     finally:
+        scheduler_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await scheduler_task
         await bot.session.close()
         await checkpointer_pool.close()
         await db.dispose()
