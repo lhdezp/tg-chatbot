@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +15,7 @@ from app.db.models import (
     Conversation,
     Document,
     DocumentChunk,
+    DocumentStatus,
     SupportMessage,
     SupportTicket,
     TicketStatus,
@@ -21,6 +23,25 @@ from app.db.models import (
     User,
     UserCredential,
 )
+
+_KEYWORD_WORD_RE = re.compile(r"\w+", re.UNICODE)
+_MAX_KEYWORD_TERMS = 8
+_MIN_KEYWORD_TERM_LENGTH = 3
+
+
+def _keyword_terms(query: str) -> list[str]:
+    terms: list[str] = []
+    for word in _KEYWORD_WORD_RE.findall(query.lower()):
+        if len(word) < _MIN_KEYWORD_TERM_LENGTH or word in terms:
+            continue
+        terms.append(word)
+        if len(terms) >= _MAX_KEYWORD_TERMS:
+            break
+    return terms
+
+
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 class UserRepository:
@@ -301,6 +322,7 @@ class ChunkRepository:
             .where(
                 DocumentChunk.user_id == user_id,
                 Document.user_id == user_id,
+                Document.status == DocumentStatus.READY.value,
                 DocumentChunk.embedding.is_not(None),
                 distance <= 1.0 - min_score,
             )
@@ -315,6 +337,56 @@ class ChunkRepository:
                 filename=row.filename,
                 chunk_index=row.chunk_index,
                 score=1.0 - float(row.distance),
+            )
+            for row in rows
+        ]
+
+    async def search_keyword(
+        self,
+        *,
+        user_id: int,
+        query: str,
+        limit: int,
+        min_score: float,
+    ) -> list[ChunkMatch]:
+        """Search chunks by trigram similarity of the query terms (pg_trgm)."""
+        terms = _keyword_terms(query)
+        if not terms:
+            return []
+        score = func.greatest(
+            *(func.word_similarity(term, DocumentChunk.content) for term in terms)
+        )
+        like_filters = [
+            DocumentChunk.content.ilike(f"%{_escape_like(term)}%", escape="\\")
+            for term in terms
+        ]
+        stmt = (
+            select(
+                DocumentChunk.content,
+                DocumentChunk.document_id,
+                DocumentChunk.chunk_index,
+                Document.filename,
+                score.label("score"),
+            )
+            .join(Document, Document.id == DocumentChunk.document_id)
+            .where(
+                DocumentChunk.user_id == user_id,
+                Document.user_id == user_id,
+                Document.status == DocumentStatus.READY.value,
+                or_(*like_filters),
+                score >= min_score,
+            )
+            .order_by(score.desc())
+            .limit(limit)
+        )
+        rows = (await self.session.execute(stmt)).all()
+        return [
+            ChunkMatch(
+                content=row.content,
+                document_id=row.document_id,
+                filename=row.filename,
+                chunk_index=row.chunk_index,
+                score=float(row.score),
             )
             for row in rows
         ]

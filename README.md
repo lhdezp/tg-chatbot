@@ -7,7 +7,7 @@ Asistente de IA privado para Telegram. Cada usuario conecta **su propia API key*
 - **Multi-proveedor con la key del usuario**: OpenAI-compatible, Anthropic y Google nativos. La API key se guarda cifrada con Fernet.
 - **Chat con agente LangGraph**: memoria por conversación (checkpoint en PostgreSQL), historial, herramientas y streaming editado en Telegram.
 - **Herramientas**: búsqueda web (`web_search`), lectura de URLs (`fetch_url`), calculadora, fecha/hora y búsqueda en los documentos del usuario (`search_documents`).
-- **RAG por usuario**: sube PDF, DOCX, TXT o MD y se indexa localmente con `fastembed` sobre pgvector. Las búsquedas siempre se filtran por usuario.
+- **RAG por usuario**: sube PDF, DOCX, TXT o MD y se indexa localmente con `fastembed` sobre pgvector. La búsqueda combina similitud vectorial con trigramas (`pg_trgm`) y siempre se filtra por usuario.
 - **Notas de voz**: transcripción con Whisper usando la API compatible con OpenAI del usuario.
 - **Soporte**: el usuario escribe por `/soporte` y los admins reciben el mensaje con un botón para responder; el diálogo queda en un ticket.
 - **Admin**: difusión masiva con cola y reintentos, estadísticas, listado de usuarios, bloqueo/desbloqueo y gestión de tickets.
@@ -101,7 +101,7 @@ app/
   core/                   cifrado Fernet y traducción de errores de proveedores
   db/                     modelos, sesión async, repositorios
   llm/                    registro de proveedores, factory de modelos, catálogo
-  rag/                    extracción, chunking, embeddings y búsqueda vectorial
+  rag/                    extracción, chunking, embeddings y búsqueda híbrida
   agents/                 grafo LangGraph, prompt de sistema y herramientas
   services/               chat, documentos, transcripción, difusión
   telegram/               textos i18n, teclados, middlewares y handlers
