@@ -78,6 +78,7 @@ async def support_message(
             ticket_id=ticket.id, author="user", author_id=actor.id, text=text
         )
         ticket_id = ticket.id
+        admin_ids = settings.admin_set | set(await UserRepository(session).admin_ids())
 
     await message.answer(t(actor.language, "support_sent"))
     header = t(
@@ -87,7 +88,7 @@ async def support_message(
         user_label=actor.label,
         text=text[:3500],
     )
-    for admin_id in settings.admin_set:
+    for admin_id in admin_ids:
         try:
             await message.bot.send_message(
                 admin_id,

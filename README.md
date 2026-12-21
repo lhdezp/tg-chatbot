@@ -113,7 +113,7 @@ alembic/                  migraciones (crea extensiones vector y pg_trgm)
 ## Notas
 
 - **Aislamiento**: todas las consultas de RAG y conversaciones van filtradas por `user_id`; los hilos del checkpointer usan `user:<id>:conv:<id>`.
-- **Roles**: los IDs de `TELEGRAM_ADMIN_IDS` se sincronizan como `admin` en `users.role`; `/rol` permite asignar o quitar ese rol sin reiniciar.
+- **Roles**: los IDs de `TELEGRAM_ADMIN_IDS` se sincronizan como `admin` en `users.role`; `/rol` permite asignar o quitar ese rol sin reiniciar y los admins de base de datos reciben los avisos de soporte.
 - **Una réplica**: el worker y el scheduler de difusión, las tareas de indexación y el antispam en memoria corren en el proceso del bot. No escales a varias réplicas del bot sin mover esas tareas a un worker aparte.
 - **Retención de documentos**: el archivo original se guarda en `documents.content` para permitir reintentar o reindexar sin volver a subirlo. Se borra junto con el documento.
 - **Dimensión de embeddings**: la columna `document_chunks.embedding` es `Vector(384)` y coincide con `intfloat/multilingual-e5-small`. Si cambiás `EMBEDDING_MODEL`, necesitás una migración para cambiar la dimensión y reindexar documentos.

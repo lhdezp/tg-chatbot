@@ -17,6 +17,7 @@ from app.db.models import (
     Document,
     DocumentChunk,
     DocumentStatus,
+    Role,
     SupportMessage,
     SupportTicket,
     TicketStatus,
@@ -95,6 +96,12 @@ class UserRepository:
             update(User).where(User.id == user_id).values(role=role)
         )
         return bool(result.rowcount)
+
+    async def admin_ids(self) -> list[int]:
+        result = await self.session.scalars(
+            select(User.id).where(User.role == Role.ADMIN.value)
+        )
+        return list(result)
 
     async def list_recent(self, limit: int = 10) -> list[User]:
         result = await self.session.scalars(
