@@ -339,7 +339,16 @@ async def _save_model_choice(
     )
 
 
-@router.callback_query(F.data == "onb:cancel", StateFilter(Onboarding))
+@router.callback_query(
+    F.data == "onb:cancel",
+    StateFilter(
+        Onboarding.provider,
+        Onboarding.base_url,
+        Onboarding.api_key,
+        Onboarding.model,
+        Onboarding.custom_model,
+    ),
+)
 async def cancel_onboarding(
     callback: CallbackQuery, actor: Actor, state: FSMContext
 ) -> None:

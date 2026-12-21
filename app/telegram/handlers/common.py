@@ -17,7 +17,7 @@ router = Router(name="common")
 @router.message(CommandStart())
 async def cmd_start(message: Message, actor: Actor, db: Database, state: FSMContext) -> None:
     await state.clear()
-    name = actor.first_name or ("hola" if actor.language == "es" else "hello")
+    name = actor.first_name or ("amigo" if actor.language == "es" else "there")
     await message.answer(t(actor.language, "welcome", name=name))
     async with db.session() as session:
         credential = await CredentialRepository(session).get(actor.id)

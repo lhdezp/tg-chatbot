@@ -4,6 +4,7 @@ import asyncio
 import logging
 
 from aiogram import Bot
+from aiogram.exceptions import TelegramAPIError
 
 from app.db.models import DocumentStatus
 from app.db.repositories import DocumentRepository
@@ -45,8 +46,8 @@ async def index_document_job(
                 DocumentStatus.READY.value,
                 chunks_count=chunks,
             )
-        await bot.send_message(
-            chat_id, t(lang, "docs_indexed", filename=filename, chunks=chunks)
+        await _safe_send(
+            bot, chat_id, t(lang, "docs_indexed", filename=filename, chunks=chunks)
         )
     except (DocumentError, EmbeddingError) as exc:
         await _mark_failed(
@@ -82,9 +83,13 @@ async def _mark_failed(
             )
     except Exception:  # noqa: BLE001
         logger.exception("Could not mark document %s as failed", document_id)
+    await _safe_send(
+        bot, chat_id, t(language, "docs_failed", filename=filename, error=reason)
+    )
+
+
+async def _safe_send(bot: Bot, chat_id: int, text: str) -> None:
     try:
-        await bot.send_message(
-            chat_id, t(language, "docs_failed", filename=filename, error=reason)
-        )
-    except Exception:  # noqa: BLE001
-        logger.warning("Could not notify failure for document %s", document_id)
+        await bot.send_message(chat_id, text)
+    except TelegramAPIError as exc:
+        logger.info("Could not notify chat %s: %s", chat_id, exc)
