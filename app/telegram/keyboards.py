@@ -80,7 +80,12 @@ def documents_keyboard(
 
 def support_reply_keyboard(language: str, ticket_id: int) -> InlineKeyboardMarkup:
     return markup(
-        [[(t(language, "support_reply_button"), f"support:reply:{ticket_id}")]]
+        [
+            [
+                (t(language, "support_reply_button"), f"support:reply:{ticket_id}"),
+                (t(language, "support_view_button", id=ticket_id), f"support:view:{ticket_id}"),
+            ]
+        ]
     )
 
 
@@ -89,12 +94,24 @@ def support_tickets_keyboard(
 ) -> InlineKeyboardMarkup:
     rows = [
         [
+            (t(language, "support_view_button", id=ticket_id), f"support:view:{ticket_id}"),
             (t(language, "support_ticket_reply_button", id=ticket_id), f"support:reply:{ticket_id}"),
             (f"{t(language, 'support_close_button')} #{ticket_id}", f"support:close:{ticket_id}"),
         ]
         for ticket_id, _status in tickets
     ]
     return markup(rows)
+
+
+def support_ticket_actions_keyboard(language: str, ticket_id: int) -> InlineKeyboardMarkup:
+    return markup(
+        [
+            [
+                (t(language, "support_reply_button"), f"support:reply:{ticket_id}"),
+                (f"{t(language, 'support_close_button')} #{ticket_id}", f"support:close:{ticket_id}"),
+            ]
+        ]
+    )
 
 
 def broadcast_confirm_keyboard(language: str) -> InlineKeyboardMarkup:

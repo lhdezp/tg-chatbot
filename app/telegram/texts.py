@@ -160,8 +160,21 @@ _TEXTS: dict[str, dict[str, str]] = {
         "support_tickets_header": "Tickets de soporte:",
         "support_ticket_line": "#{id} — usuario {user_id} — {status} — {when}",
         "support_ticket_reply_button": "#{id}",
+        "support_view_button": "Ver #{id}",
         "support_close_button": "Cerrar",
         "support_ticket_closed": "Ticket #{id} cerrado.",
+        "support_ticket_not_found": "Ticket no encontrado.",
+        "support_status_open": "abierto",
+        "support_status_answered": "respondido",
+        "support_status_closed": "cerrado",
+        "support_history_header": (
+            "🎫 Ticket #{id} — {user_label} (usuario {user_id}) — {status}:"
+        ),
+        "support_history_empty": "Todavía no hay mensajes en este ticket.",
+        "support_history_line": "{author} · {when}:\n{text}",
+        "support_author_user": "Usuario",
+        "support_author_admin": "Soporte",
+        "support_history_truncated": "… ({count} mensajes anteriores omitidos)",
         # Admin
         "admin_menu": (
             "Panel de administración:\n"
@@ -359,8 +372,21 @@ _TEXTS: dict[str, dict[str, str]] = {
         "support_tickets_header": "Support tickets:",
         "support_ticket_line": "#{id} — user {user_id} — {status} — {when}",
         "support_ticket_reply_button": "#{id}",
+        "support_view_button": "View #{id}",
         "support_close_button": "Close",
         "support_ticket_closed": "Ticket #{id} closed.",
+        "support_ticket_not_found": "Ticket not found.",
+        "support_status_open": "open",
+        "support_status_answered": "answered",
+        "support_status_closed": "closed",
+        "support_history_header": (
+            "🎫 Ticket #{id} — {user_label} (user {user_id}) — {status}:"
+        ),
+        "support_history_empty": "There are no messages in this ticket yet.",
+        "support_history_line": "{author} · {when}:\n{text}",
+        "support_author_user": "User",
+        "support_author_admin": "Support",
+        "support_history_truncated": "… ({count} older messages omitted)",
         # Admin
         "admin_menu": (
             "Admin panel:\n"

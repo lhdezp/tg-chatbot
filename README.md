@@ -9,7 +9,7 @@ Asistente de IA privado para Telegram. Cada usuario conecta **su propia API key*
 - **Herramientas**: búsqueda web (`web_search`), lectura de URLs (`fetch_url`), calculadora, fecha/hora y búsqueda en los documentos del usuario (`search_documents`).
 - **RAG por usuario**: sube PDF, DOCX, TXT o MD y se indexa localmente con `fastembed` sobre pgvector. La búsqueda combina similitud vectorial con trigramas (`pg_trgm`) y siempre se filtra por usuario.
 - **Notas de voz**: transcripción con Whisper usando la API compatible con OpenAI del usuario.
-- **Soporte**: el usuario escribe por `/soporte` y los admins reciben el mensaje con un botón para responder; el diálogo queda en un ticket.
+- **Soporte**: el usuario escribe por `/soporte` y los admins reciben el mensaje con botones para responder o ver el historial; el diálogo queda en un ticket.
 - **Admin**: difusión masiva con cola y reintentos, estadísticas, listado de usuarios, bloqueo/desbloqueo y gestión de tickets.
 - **Límites y registro de uso**: cuota diaria de mensajes por usuario, tokens y latencia por respuesta en `usage_log`.
 - **Bilingüe** español/inglés según el idioma de Telegram.
@@ -91,7 +91,7 @@ uv run python -m app.main
 | `/broadcast` | Enviar un mensaje a todos los usuarios activos |
 | `/usuarios` | Últimos usuarios |
 | `/bloquear <id>` / `/desbloquear <id>` | Bloquear o desbloquear usuarios |
-| `/tickets` | Tickets de soporte abiertos |
+| `/tickets` | Tickets de soporte abiertos (ver historial, responder, cerrar) |
 
 ## Estructura
 

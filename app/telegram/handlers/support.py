@@ -13,13 +13,27 @@ from app.config import Settings
 from app.db.models import TicketStatus
 from app.db.repositories import SupportRepository, UserRepository
 from app.db.session import Database
-from app.telegram.keyboards import support_reply_keyboard, support_tickets_keyboard
+from app.telegram.keyboards import (
+    support_reply_keyboard,
+    support_ticket_actions_keyboard,
+    support_tickets_keyboard,
+)
 from app.telegram.middlewares import Actor
 from app.telegram.texts import normalize_language, t
 
 logger = logging.getLogger(__name__)
 
 router = Router(name="support")
+
+_STATUS_KEYS = {
+    TicketStatus.OPEN.value: "support_status_open",
+    TicketStatus.ANSWERED.value: "support_status_answered",
+    TicketStatus.CLOSED.value: "support_status_closed",
+}
+
+
+def _status_label(language: str, status: str) -> str:
+    return t(language, _STATUS_KEYS.get(status, "support_status_open"))
 
 
 class SupportFlow(StatesGroup):
@@ -164,7 +178,7 @@ async def cmd_tickets(message: Message, actor: Actor, db: Database) -> None:
                 "support_ticket_line",
                 id=ticket.id,
                 user_id=ticket.user_id,
-                status=ticket.status,
+                status=_status_label(actor.language, ticket.status),
                 when=ticket.updated_at.strftime("%d/%m %H:%M"),
             )
         )
@@ -173,6 +187,84 @@ async def cmd_tickets(message: Message, actor: Actor, db: Database) -> None:
         reply_markup=support_tickets_keyboard(
             actor.language, [(ticket.id, ticket.status) for ticket in tickets]
         ),
+    )
+
+
+@router.callback_query(F.data.startswith("support:view:"))
+async def view_ticket(callback: CallbackQuery, actor: Actor, db: Database) -> None:
+    if not actor.is_admin:
+        await callback.answer(t(actor.language, "admin_only"), show_alert=True)
+        return
+    try:
+        ticket_id = int((callback.data or "").split(":")[2])
+    except (ValueError, IndexError):
+        await callback.answer(t(actor.language, "callback_expired"))
+        return
+    async with db.session() as session:
+        repo = SupportRepository(session)
+        ticket = await repo.get(ticket_id)
+        if ticket is None:
+            await callback.answer()
+            await callback.message.answer(t(actor.language, "support_ticket_not_found"))
+            return
+        messages = await repo.list_messages(ticket_id, limit=50)
+        user = await UserRepository(session).get(ticket.user_id)
+    await callback.answer()
+
+    if user is not None:
+        user_label = (
+            f"@{user.username}"
+            if user.username
+            else (user.first_name or str(ticket.user_id))
+        )
+    else:
+        user_label = str(ticket.user_id)
+    header = t(
+        actor.language,
+        "support_history_header",
+        id=ticket.id,
+        user_id=ticket.user_id,
+        user_label=user_label,
+        status=_status_label(actor.language, ticket.status),
+    )
+    if not messages:
+        await callback.message.answer(
+            f"{header}\n\n{t(actor.language, 'support_history_empty')}",
+            reply_markup=support_ticket_actions_keyboard(actor.language, ticket.id),
+        )
+        return
+
+    budget = 3900 - len(header) - 80
+    entries: list[str] = []
+    skipped = 0
+    for item in reversed(messages):
+        text = item.text
+        if len(text) > 300:
+            text = text[:300] + "…"
+        author = t(
+            actor.language,
+            "support_author_admin" if item.author == "admin" else "support_author_user",
+        )
+        entry = t(
+            actor.language,
+            "support_history_line",
+            author=author,
+            when=item.created_at.strftime("%d/%m %H:%M"),
+            text=text,
+        )
+        if len(entry) + 2 > budget:
+            skipped += 1
+            continue
+        budget -= len(entry) + 2
+        entries.append(entry)
+    entries.reverse()
+    parts = [header]
+    if skipped:
+        parts.append(t(actor.language, "support_history_truncated", count=skipped))
+    parts.extend(entries)
+    await callback.message.answer(
+        "\n\n".join(parts),
+        reply_markup=support_ticket_actions_keyboard(actor.language, ticket.id),
     )
 
 
