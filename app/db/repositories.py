@@ -89,6 +89,12 @@ class UserRepository:
         )
         return bool(result.rowcount)
 
+    async def set_role(self, user_id: int, role: str) -> bool:
+        result = await self.session.execute(
+            update(User).where(User.id == user_id).values(role=role)
+        )
+        return bool(result.rowcount)
+
     async def list_recent(self, limit: int = 10) -> list[User]:
         result = await self.session.scalars(
             select(User).order_by(User.last_seen_at.desc()).limit(limit)

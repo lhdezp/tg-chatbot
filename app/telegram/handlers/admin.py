@@ -10,6 +10,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
 from app.config import Settings
+from app.db.models import Role
 from app.db.repositories import (
     BroadcastRepository,
     ConversationRepository,
@@ -83,7 +84,9 @@ async def cmd_stats(
 
 
 @router.message(Command("usuarios"))
-async def cmd_users(message: Message, actor: Actor, db: Database) -> None:
+async def cmd_users(
+    message: Message, actor: Actor, db: Database, settings: Settings
+) -> None:
     if not actor.is_admin:
         await message.answer(t(actor.language, "admin_only"))
         return
@@ -98,6 +101,8 @@ async def cmd_users(message: Message, actor: Actor, db: Database) -> None:
             actor.language,
             "admin_user_blocked" if user.is_blocked else "admin_user_active",
         )
+        is_admin = user.role == Role.ADMIN.value or user.id in settings.admin_set
+        role = t(actor.language, "role_admin" if is_admin else "role_user")
         lines.append(
             t(
                 actor.language,
@@ -105,10 +110,39 @@ async def cmd_users(message: Message, actor: Actor, db: Database) -> None:
                 id=user.id,
                 username=user.username or "—",
                 name=user.first_name or "—",
+                role=role,
                 status=status,
             )
         )
     await message.answer("\n".join(lines))
+
+
+@router.message(Command("rol"))
+async def cmd_role(message: Message, actor: Actor, db: Database) -> None:
+    if not actor.is_admin:
+        await message.answer(t(actor.language, "admin_only"))
+        return
+    parts = (message.text or "").split()
+    if len(parts) != 3 or not parts[1].isdigit() or parts[2].lower() not in (
+        Role.ADMIN.value,
+        Role.USER.value,
+    ):
+        await message.answer(t(actor.language, "admin_role_usage"))
+        return
+    target_id = int(parts[1])
+    role = parts[2].lower()
+    async with db.session() as session:
+        updated = await UserRepository(session).set_role(target_id, role)
+    if not updated:
+        await message.answer(t(actor.language, "admin_user_not_found"))
+        return
+    role_label = t(
+        actor.language,
+        "role_admin" if role == Role.ADMIN.value else "role_user",
+    )
+    await message.answer(
+        t(actor.language, "admin_role_updated", id=target_id, role=role_label)
+    )
 
 
 @router.message(Command("bloquear"))

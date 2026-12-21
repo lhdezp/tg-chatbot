@@ -7,6 +7,7 @@ from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, User as TelegramUser
 
 from app.config import Settings
+from app.db.models import Role
 from app.db.repositories import UserRepository
 from app.db.session import Database
 from app.telegram.texts import normalize_language
@@ -56,7 +57,11 @@ class UserMiddleware(BaseMiddleware):
                 language_code=language,
             )
             await repo.touch(tg_user.id)
-            is_admin = tg_user.id in settings.admin_set
+            env_admin = tg_user.id in settings.admin_set
+            if env_admin and user.role != Role.ADMIN.value:
+                await repo.set_role(tg_user.id, Role.ADMIN.value)
+                user.role = Role.ADMIN.value
+            is_admin = env_admin or user.role == Role.ADMIN.value
             if user.is_blocked and not is_admin:
                 return None
             data["actor"] = Actor(

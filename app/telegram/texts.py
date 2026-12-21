@@ -29,6 +29,7 @@ _TEXTS: dict[str, dict[str, str]] = {
             "/broadcast — enviar mensaje a todos\n"
             "/tickets — tickets de soporte\n"
             "/usuarios — últimos usuarios\n"
+            "/rol <id> admin|user — cambiar rol\n"
             "/bloquear <id> · /desbloquear <id>"
         ),
         "cancelled": "Operación cancelada.",
@@ -182,6 +183,7 @@ _TEXTS: dict[str, dict[str, str]] = {
             "/broadcast — mensaje a todos los usuarios\n"
             "/tickets — tickets de soporte\n"
             "/usuarios — últimos usuarios\n"
+            "/rol <id> admin|user — cambiar rol\n"
             "/bloquear <id> — bloquear usuario\n"
             "/desbloquear <id> — desbloquear usuario"
         ),
@@ -208,12 +210,16 @@ _TEXTS: dict[str, dict[str, str]] = {
         "admin_broadcast_failed": "El envío falló: {error}",
         "admin_broadcast_cancelled": "Envío cancelado.",
         "admin_users_header": "Últimos usuarios:",
-        "admin_user_line": "{id} · @{username} · {name} · {status}",
+        "admin_user_line": "{id} · @{username} · {name} · {role} · {status}",
         "admin_user_blocked": "bloqueado",
         "admin_user_active": "activo",
         "admin_blocked_ok": "Usuario {id} bloqueado.",
         "admin_unblocked_ok": "Usuario {id} desbloqueado.",
         "admin_user_not_found": "Usuario no encontrado.",
+        "admin_role_usage": "Uso: /rol <id> <admin|user>",
+        "admin_role_updated": "Rol de {id} actualizado a {role}.",
+        "role_admin": "admin",
+        "role_user": "usuario",
         "admin_usage": "Uso: {command} <id>",
         "admin_only": "Comando solo para administradores.",
     },
@@ -245,6 +251,7 @@ _TEXTS: dict[str, dict[str, str]] = {
             "/broadcast — message every user\n"
             "/tickets — support tickets\n"
             "/usuarios — recent users\n"
+            "/rol <id> admin|user — change role\n"
             "/bloquear <id> · /desbloquear <id>"
         ),
         "cancelled": "Action cancelled.",
@@ -394,6 +401,7 @@ _TEXTS: dict[str, dict[str, str]] = {
             "/broadcast — message all users\n"
             "/tickets — support tickets\n"
             "/usuarios — recent users\n"
+            "/rol <id> admin|user — change role\n"
             "/bloquear <id> — block a user\n"
             "/desbloquear <id> — unblock a user"
         ),
@@ -420,12 +428,16 @@ _TEXTS: dict[str, dict[str, str]] = {
         "admin_broadcast_failed": "Broadcast failed: {error}",
         "admin_broadcast_cancelled": "Broadcast cancelled.",
         "admin_users_header": "Recent users:",
-        "admin_user_line": "{id} · @{username} · {name} · {status}",
+        "admin_user_line": "{id} · @{username} · {name} · {role} · {status}",
         "admin_user_blocked": "blocked",
         "admin_user_active": "active",
         "admin_blocked_ok": "User {id} blocked.",
         "admin_unblocked_ok": "User {id} unblocked.",
         "admin_user_not_found": "User not found.",
+        "admin_role_usage": "Usage: /rol <id> <admin|user>",
+        "admin_role_updated": "Role of {id} updated to {role}.",
+        "role_admin": "admin",
+        "role_user": "user",
         "admin_usage": "Usage: {command} <id>",
         "admin_only": "This command is for administrators only.",
     },
