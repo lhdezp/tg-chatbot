@@ -10,11 +10,11 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
-from langgraph.types import Checkpointer
 
 from app.agents.context import AgentContext
 from app.agents.prompts import build_system_prompt
@@ -90,7 +90,9 @@ def _route_after_model(state: AgentState) -> str:
     return "end"
 
 
-def build_agent_graph(checkpointer: Checkpointer | None = None) -> CompiledStateGraph:
+def build_agent_graph(
+    checkpointer: BaseCheckpointSaver | None = None,
+) -> CompiledStateGraph:
     """Compile the single agent graph. Model and tools are resolved per request
     from the runtime context, so one graph serves every user."""
     builder = StateGraph(AgentState, context_schema=AgentContext)
