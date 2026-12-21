@@ -68,12 +68,32 @@ def conversations_keyboard(language: str, conversations: list[tuple[int, str, st
 
 
 def documents_keyboard(
-    language: str, documents: list[tuple[int, str]]
+    language: str, documents: list[tuple[int, str, str]]
 ) -> InlineKeyboardMarkup:
-    rows = [
-        [(f"{t(language, 'docs_delete_button')} #{document_id} {filename[:30]}", f"doc:del:{document_id}")]
-        for document_id, filename in documents
-    ]
+    rows: list[list[tuple[str, str]]] = []
+    for document_id, _filename, status in documents:
+        row: list[tuple[str, str]] = []
+        if status == "failed":
+            row.append(
+                (
+                    t(language, "docs_retry_button", id=document_id),
+                    f"doc:retry:{document_id}",
+                )
+            )
+        elif status == "ready":
+            row.append(
+                (
+                    t(language, "docs_reindex_button", id=document_id),
+                    f"doc:retry:{document_id}",
+                )
+            )
+        row.append(
+            (
+                f"{t(language, 'docs_delete_button')} #{document_id}",
+                f"doc:del:{document_id}",
+            )
+        )
+        rows.append(row)
     rows.append([(t(language, "cancel_button"), "doc:close")])
     return markup(rows)
 

@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import undefer
 
 from app.db.models import (
     Broadcast,
@@ -212,6 +213,7 @@ class DocumentRepository:
         mime: str | None,
         size_bytes: int,
         sha256: str,
+        content: bytes | None = None,
     ) -> Document:
         document = Document(
             user_id=user_id,
@@ -219,6 +221,7 @@ class DocumentRepository:
             mime=mime,
             size_bytes=size_bytes,
             sha256=sha256,
+            content=content,
         )
         self.session.add(document)
         await self.session.flush()
@@ -227,6 +230,13 @@ class DocumentRepository:
     async def get(self, document_id: int, user_id: int) -> Document | None:
         return await self.session.scalar(
             select(Document).where(Document.id == document_id, Document.user_id == user_id)
+        )
+
+    async def get_for_indexing(self, document_id: int, user_id: int) -> Document | None:
+        return await self.session.scalar(
+            select(Document)
+            .where(Document.id == document_id, Document.user_id == user_id)
+            .options(undefer(Document.content))
         )
 
     async def list_for_user(self, user_id: int) -> list[Document]:

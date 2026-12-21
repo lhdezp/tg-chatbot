@@ -77,7 +77,7 @@ uv run python -m app.main
 | `/ajustes` | Cambiar temperatura y máximo de tokens |
 | `/nuevo` | Nueva conversación |
 | `/conversaciones` | Cambiar de conversación |
-| `/documentos` | Listar y eliminar documentos |
+| `/documentos` | Listar, reintentar/reindexar y eliminar documentos |
 | `/soporte` | Hablar con soporte (`/salir` para terminar) |
 | `/cancelar` | Cancelar la operación actual |
 | `/help` | Ayuda |
@@ -115,5 +115,6 @@ alembic/                  migraciones (crea extensiones vector y pg_trgm)
 - **Aislamiento**: todas las consultas de RAG y conversaciones van filtradas por `user_id`; los hilos del checkpointer usan `user:<id>:conv:<id>`.
 - **Roles**: los IDs de `TELEGRAM_ADMIN_IDS` se sincronizan como `admin` en `users.role`; `/rol` permite asignar o quitar ese rol sin reiniciar.
 - **Una réplica**: el worker y el scheduler de difusión, las tareas de indexación y el antispam en memoria corren en el proceso del bot. No escales a varias réplicas del bot sin mover esas tareas a un worker aparte.
+- **Retención de documentos**: el archivo original se guarda en `documents.content` para permitir reintentar o reindexar sin volver a subirlo. Se borra junto con el documento.
 - **Dimensión de embeddings**: la columna `document_chunks.embedding` es `Vector(384)` y coincide con `intfloat/multilingual-e5-small`. Si cambiás `EMBEDDING_MODEL`, necesitás una migración para cambiar la dimensión y reindexar documentos.
 - **Costo**: cada usuario paga el uso de su propio proveedor; el servidor solo aporta cómputo de embeddings locales.

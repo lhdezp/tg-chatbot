@@ -140,6 +140,13 @@ _TEXTS: dict[str, dict[str, str]] = {
         "docs_failed": "No se pudo indexar {filename}: {error}",
         "docs_deleted": "Documento eliminado.",
         "docs_delete_button": "Eliminar ✕",
+        "docs_retry_button": "Reintentar #{id}",
+        "docs_reindex_button": "Reindexar #{id}",
+        "docs_retry_busy": "El documento ya se está indexando.",
+        "docs_retry_no_content": (
+            "No guardé el archivo original. Bórralo y vuelve a subirlo para reindexar."
+        ),
+        "docs_retry_started": "Reindexando {filename}…",
         "docs_download_failed": "No se pudo descargar el archivo de Telegram.",
         "docs_list_closed": "Lista cerrada.",
         # Support
@@ -378,6 +385,13 @@ _TEXTS: dict[str, dict[str, str]] = {
         "docs_failed": "Could not index {filename}: {error}",
         "docs_deleted": "Document deleted.",
         "docs_delete_button": "Delete ✕",
+        "docs_retry_button": "Retry #{id}",
+        "docs_reindex_button": "Reindex #{id}",
+        "docs_retry_busy": "The document is already being indexed.",
+        "docs_retry_no_content": (
+            "The original file is not stored. Delete it and upload it again to reindex."
+        ),
+        "docs_retry_started": "Reindexing {filename}…",
         "docs_download_failed": "Could not download the file from Telegram.",
         "docs_list_closed": "List closed.",
         # Support

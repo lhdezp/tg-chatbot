@@ -56,8 +56,67 @@ async def cmd_documents(message: Message, actor: Actor, db: Database) -> None:
     await message.answer(
         "\n".join(lines),
         reply_markup=documents_keyboard(
-            actor.language, [(document.id, document.filename) for document in documents]
+            actor.language,
+            [
+                (document.id, document.filename, document.status)
+                for document in documents
+            ],
         ),
+    )
+
+
+@router.callback_query(F.data.startswith("doc:retry:"))
+async def retry_document(
+    callback: CallbackQuery, actor: Actor, db: Database, rag: RagService
+) -> None:
+    try:
+        document_id = int((callback.data or "").split(":")[2])
+    except (ValueError, IndexError):
+        await callback.answer(t(actor.language, "callback_expired"), show_alert=True)
+        return
+    async with db.session() as session:
+        repo = DocumentRepository(session)
+        document = await repo.get_for_indexing(document_id, actor.id)
+        if document is None:
+            await callback.answer(t(actor.language, "callback_expired"), show_alert=True)
+            return
+        if document.status in (
+            DocumentStatus.PENDING.value,
+            DocumentStatus.INDEXING.value,
+        ):
+            await callback.answer(
+                t(actor.language, "docs_retry_busy"), show_alert=True
+            )
+            return
+        data = document.content
+        filename = document.filename
+        if not data:
+            await callback.answer(
+                t(actor.language, "docs_retry_no_content"), show_alert=True
+            )
+            return
+        await repo.set_status(
+            document_id,
+            DocumentStatus.PENDING.value,
+            error=None,
+            chunks_count=0,
+        )
+    await callback.answer()
+    await callback.message.answer(
+        t(actor.language, "docs_retry_started", filename=filename)
+    )
+    schedule_background(
+        index_document_job(
+            bot=callback.bot,
+            db=db,
+            rag=rag,
+            document_id=document_id,
+            user_id=actor.id,
+            chat_id=actor.id,
+            filename=filename,
+            data=data,
+            language=actor.language,
+        )
     )
 
 
@@ -141,6 +200,7 @@ async def handle_document(
                 mime=document.mime_type,
                 size_bytes=len(data),
                 sha256=hashlib.sha256(data).hexdigest(),
+                content=data,
             )
             document_id = created.id
     except Exception:  # noqa: BLE001
