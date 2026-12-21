@@ -1,0 +1,369 @@
+from __future__ import annotations
+
+_TEXTS: dict[str, dict[str, str]] = {
+    "es": {
+        # Common
+        "welcome": (
+            "Hola, {name}. Soy un asistente con IA que usa TU propia API key del proveedor "
+            "que elijas (OpenAI, OpenRouter, Anthropic, Google, etc.).\n\n"
+            "Tus conversaciones, documentos y clave quedan en este bot; la clave se guarda cifrada."
+        ),
+        "help": (
+            "Comandos disponibles:\n"
+            "/start — inicio y configuración\n"
+            "/config — volver a configurar proveedor, URL y API key\n"
+            "/modelo — cambiar el modelo\n"
+            "/nuevo — iniciar una conversación nueva\n"
+            "/conversaciones — cambiar de conversación\n"
+            "/documentos — gestionar tus documentos\n"
+            "/soporte — escribir al soporte\n"
+            "/cancelar — cancelar la operación actual\n\n"
+            "Puedes enviarme texto o notas de voz. Si subes un PDF, DOCX, TXT o MD, "
+            "podré responder preguntas sobre su contenido."
+        ),
+        "help_admin": (
+            "\n\nComandos de admin:\n"
+            "/admin — panel\n"
+            "/stats — estadísticas\n"
+            "/broadcast — enviar mensaje a todos\n"
+            "/tickets — tickets de soporte\n"
+            "/usuarios — últimos usuarios\n"
+            "/bloquear <id> · /desbloquear <id>"
+        ),
+        "cancelled": "Operación cancelada.",
+        "cancel_button": "Cancelar",
+        "unknown_command": "Comando no reconocido. Usa /help para ver lo disponible.",
+        # Onboarding
+        "onb_intro": (
+            "Vamos a configurar tu asistente. Elige el tipo de proveedor / SDK:"
+        ),
+        "onb_provider_button": "{label}",
+        "onb_base_url": (
+            "Ahora envía la URL base compatible con OpenAI (por ejemplo "
+            "https://api.openai.com/v1) o elige una opción:"
+        ),
+        "onb_base_url_custom": "Escríbeme la URL base (debe empezar con http:// o https://):",
+        "onb_base_url_invalid": "URL no válida: {error}",
+        "onb_api_key": (
+            "Ahora envíame tu API key de {provider}.\n"
+            "Se guardará cifrada. Cuando termines, puedes borrar el mensaje que contiene la key."
+        ),
+        "onb_checking_key": "Validando la clave y consultando los modelos disponibles…",
+        "onb_key_invalid": "No pude usar esa clave: {error}",
+        "onb_choose_model": "Elige el modelo que quieres usar:",
+        "onb_choose_model_page": "Elige el modelo (página {page}/{pages}):",
+        "onb_other_model": "Otro modelo (escribir)",
+        "onb_custom_model_prompt": "Escríbeme el identificador exacto del modelo:",
+        "onb_custom_model_invalid": (
+            "Identificador no válido. Debe ser un solo token, por ejemplo openai/gpt-4o-mini."
+        ),
+        "onb_done": (
+            "Listo. Configuración guardada:\n"
+            "• Proveedor: {provider}\n"
+            "• Modelo: {model}\n"
+            "• API key: {hint}\n\n"
+            "Ya puedes escribirme lo que quieras. Usa /help para ver los comandos."
+        ),
+        "onb_cancelled": "Configuración cancelada. Usa /config cuando quieras retomarla.",
+        "onb_prev": "◀ Anterior",
+        "onb_next": "Siguiente ▶",
+        "onb_base_url_custom_button": "Otra URL…",
+        "credential_decrypt_error": (
+            "No se pudo descifrar tu API key. Usa /config para guardarla de nuevo."
+        ),
+        "empty_models": "El proveedor no devolvió modelos disponibles.",
+        # Chat
+        "chat_quota_exceeded": (
+            "Alcanzaste el límite diario de {limit} mensajes. Se renueva a medianoche UTC."
+        ),
+        "chat_thinking": "…",
+        "chat_empty_reply": "El modelo no devolvió texto. Inténtalo de nuevo.",
+        "chat_new_conversation": "Nueva conversación iniciada. Escribe tu mensaje.",
+        "chat_conversations_empty": "Todavía no tienes conversaciones.",
+        "chat_conversations_title": "Tus conversaciones recientes. Toca una para activarla:",
+        "chat_conversation_active": "Conversación activa: {title}",
+        "chat_transcription_unsupported": (
+            "No puedo transcribir notas de voz con tu proveedor actual. "
+            "Escríbeme el mensaje o usa un proveedor compatible con OpenAI (Whisper)."
+        ),
+        "chat_transcribing": "Transcribiendo nota de voz…",
+        "chat_transcription_failed": "No se pudo transcribir la nota de voz. Inténtalo de nuevo.",
+        "chat_voice_too_long": "La nota de voz es demasiado larga. El máximo es de 5 minutos.",
+        "chat_needs_credentials": "Primero configura tu proveedor con /config.",
+        "default_conversation_title": "Nueva conversación",
+        "list_closed": "Lista cerrada.",
+        "unknown_input": "No esperaba ese mensaje. Usa /cancelar para salir y /help para ver los comandos.",
+        "unsupported_input": "Solo entiendo texto, notas de voz y documentos PDF, DOCX, TXT o MD.",
+        "callback_expired": "Esta opción ya no está disponible.",
+        # Documents
+        "docs_empty": "No tienes documentos. Envía un PDF, DOCX, TXT o MD y lo indexaré.",
+        "docs_header": "Tus documentos:",
+        "docs_line": "{id}. {filename} — {status} ({chunks} fragmentos)",
+        "docs_status_pending": "pendiente",
+        "docs_status_indexing": "indexando",
+        "docs_status_ready": "listo",
+        "docs_status_failed": "error: {error}",
+        "docs_too_many": (
+            "Alcanzaste el máximo de {max} documentos. Elimina alguno con /documentos."
+        ),
+        "docs_too_large": "El archivo supera el límite de {mb} MB.",
+        "docs_unsupported": "Formato no soportado. Envía PDF, DOCX, TXT o MD.",
+        "docs_received": "Recibido {filename}. Indexando…",
+        "docs_indexed": "Documento {filename} listo: {chunks} fragmentos indexados.",
+        "docs_failed": "No se pudo indexar {filename}: {error}",
+        "docs_deleted": "Documento eliminado.",
+        "docs_delete_button": "Eliminar ✕",
+        "docs_download_failed": "No se pudo descargar el archivo de Telegram.",
+        "docs_list_closed": "Lista cerrada.",
+        # Support
+        "support_intro": (
+            "Cuéntame tu consulta y la paso al equipo de soporte. "
+            "Escribe /salir cuando termines."
+        ),
+        "support_sent": "Mensaje enviado a soporte. Puedes seguir escribiendo o /salir.",
+        "support_exit": "Conversación de soporte en pausa. Escribe /soporte para retomarla.",
+        "support_user_header": "📨 Soporte #{ticket_id} — {user_label}:\n\n{text}",
+        "support_reply_button": "Responder",
+        "support_ask_reply": "Escribe la respuesta para el ticket #{ticket_id} (/cancelar para salir).",
+        "support_reply_sent": "Respuesta enviada al usuario {user_id}.",
+        "support_reply_delivery_failed": (
+            "No se pudo entregar la respuesta al usuario (puede haber bloqueado al bot)."
+        ),
+        "support_user_reply_header": "💬 Respuesta de soporte:\n\n{text}",
+        "support_no_tickets": "No hay tickets abiertos.",
+        "support_tickets_header": "Tickets de soporte:",
+        "support_ticket_line": "#{id} — usuario {user_id} — {status} — {when}",
+        "support_ticket_reply_button": "#{id}",
+        "support_close_button": "Cerrar",
+        "support_ticket_closed": "Ticket #{id} cerrado.",
+        # Admin
+        "admin_menu": (
+            "Panel de administración:\n"
+            "/stats — estadísticas\n"
+            "/broadcast — mensaje a todos los usuarios\n"
+            "/tickets — tickets de soporte\n"
+            "/usuarios — últimos usuarios\n"
+            "/bloquear <id> — bloquear usuario\n"
+            "/desbloquear <id> — desbloquear usuario"
+        ),
+        "admin_stats": (
+            "Estadísticas:\n"
+            "• Usuarios: {users} (activos 24h: {active})\n"
+            "• Conversaciones: {conversations}\n"
+            "• Documentos listos: {documents}\n"
+            "• Mensajes hoy: {messages_today}\n"
+            "• Tickets abiertos: {tickets}"
+        ),
+        "admin_broadcast_prompt": "Envía el texto del mensaje masivo. /cancelar para salir.",
+        "admin_broadcast_preview": (
+            "Vista previa:\n\n{text}\n\nSe enviará a {total} usuarios. ¿Confirmas?"
+        ),
+        "admin_broadcast_confirm": "Enviar",
+        "admin_broadcast_cancel": "Cancelar",
+        "admin_broadcast_empty": "No hay usuarios para enviar.",
+        "admin_broadcast_started": "Enviando a {total} usuarios…",
+        "admin_broadcast_progress": "Enviando… {sent}/{total} entregados, {failed} fallidos",
+        "admin_broadcast_done": (
+            "Envío terminado: {sent} entregados, {failed} fallidos de {total}."
+        ),
+        "admin_broadcast_failed": "El envío falló: {error}",
+        "admin_broadcast_cancelled": "Envío cancelado.",
+        "admin_users_header": "Últimos usuarios:",
+        "admin_user_line": "{id} · @{username} · {name} · {status}",
+        "admin_user_blocked": "bloqueado",
+        "admin_user_active": "activo",
+        "admin_blocked_ok": "Usuario {id} bloqueado.",
+        "admin_unblocked_ok": "Usuario {id} desbloqueado.",
+        "admin_user_not_found": "Usuario no encontrado.",
+        "admin_usage": "Uso: {command} <id>",
+        "admin_only": "Comando solo para administradores.",
+    },
+    "en": {
+        # Common
+        "welcome": (
+            "Hi, {name}. I'm an AI assistant that runs on YOUR own provider API key "
+            "(OpenAI, OpenRouter, Anthropic, Google, etc.).\n\n"
+            "Your chats, documents and key live in this bot; the key is stored encrypted."
+        ),
+        "help": (
+            "Commands:\n"
+            "/start — home and setup\n"
+            "/config — configure provider, URL and API key again\n"
+            "/modelo — change the model\n"
+            "/nuevo — start a new conversation\n"
+            "/conversaciones — switch conversations\n"
+            "/documentos — manage your documents\n"
+            "/soporte — contact support\n"
+            "/cancelar — cancel the current action\n\n"
+            "You can send text or voice notes. Upload a PDF, DOCX, TXT or MD and "
+            "I'll answer questions from its content."
+        ),
+        "help_admin": (
+            "\n\nAdmin commands:\n"
+            "/admin — panel\n"
+            "/stats — statistics\n"
+            "/broadcast — message every user\n"
+            "/tickets — support tickets\n"
+            "/usuarios — recent users\n"
+            "/bloquear <id> · /desbloquear <id>"
+        ),
+        "cancelled": "Action cancelled.",
+        "cancel_button": "Cancel",
+        "unknown_command": "Unknown command. Use /help to see what's available.",
+        # Onboarding
+        "onb_intro": "Let's set up your assistant. Pick the provider / SDK type:",
+        "onb_provider_button": "{label}",
+        "onb_base_url": (
+            "Now send the OpenAI-compatible base URL (for example "
+            "https://api.openai.com/v1) or pick one of the presets:"
+        ),
+        "onb_base_url_custom": "Send me the base URL (it must start with http:// or https://):",
+        "onb_base_url_invalid": "Invalid URL: {error}",
+        "onb_api_key": (
+            "Now send your {provider} API key.\n"
+            "It will be stored encrypted. You can delete the message with the key afterwards."
+        ),
+        "onb_checking_key": "Validating the key and fetching available models…",
+        "onb_key_invalid": "I couldn't use that key: {error}",
+        "onb_choose_model": "Pick the model you want to use:",
+        "onb_choose_model_page": "Pick the model (page {page}/{pages}):",
+        "onb_other_model": "Other model (type it)",
+        "onb_custom_model_prompt": "Send me the exact model identifier:",
+        "onb_custom_model_invalid": (
+            "Invalid identifier. It must be a single token, for example openai/gpt-4o-mini."
+        ),
+        "onb_done": (
+            "Done. Saved configuration:\n"
+            "• Provider: {provider}\n"
+            "• Model: {model}\n"
+            "• API key: {hint}\n\n"
+            "You can start chatting now. Use /help to see the commands."
+        ),
+        "onb_cancelled": "Setup cancelled. Use /config whenever you want to resume it.",
+        "onb_prev": "◀ Previous",
+        "onb_next": "Next ▶",
+        "onb_base_url_custom_button": "Other URL…",
+        "credential_decrypt_error": (
+            "Could not decrypt your API key. Use /config to store it again."
+        ),
+        "empty_models": "The provider returned no available models.",
+        # Chat
+        "chat_quota_exceeded": (
+            "You reached the daily limit of {limit} messages. It resets at midnight UTC."
+        ),
+        "chat_thinking": "…",
+        "chat_empty_reply": "The model returned no text. Try again.",
+        "chat_new_conversation": "New conversation started. Send your message.",
+        "chat_conversations_empty": "You don't have any conversations yet.",
+        "chat_conversations_title": "Your recent conversations. Tap one to activate it:",
+        "chat_conversation_active": "Active conversation: {title}",
+        "chat_transcription_unsupported": (
+            "I can't transcribe voice notes with your current provider. "
+            "Type your message or use an OpenAI-compatible provider (Whisper)."
+        ),
+        "chat_transcribing": "Transcribing voice note…",
+        "chat_transcription_failed": "Could not transcribe the voice note. Try again.",
+        "chat_voice_too_long": "The voice note is too long. The maximum is 5 minutes.",
+        "chat_needs_credentials": "First configure your provider with /config.",
+        "default_conversation_title": "New conversation",
+        "list_closed": "List closed.",
+        "unknown_input": "I didn't expect that message. Use /cancelar to exit and /help for commands.",
+        "unsupported_input": "I only understand text, voice notes and PDF, DOCX, TXT or MD documents.",
+        "callback_expired": "This option is no longer available.",
+        # Documents
+        "docs_empty": "You have no documents. Send a PDF, DOCX, TXT or MD and I'll index it.",
+        "docs_header": "Your documents:",
+        "docs_line": "{id}. {filename} — {status} ({chunks} chunks)",
+        "docs_status_pending": "pending",
+        "docs_status_indexing": "indexing",
+        "docs_status_ready": "ready",
+        "docs_status_failed": "error: {error}",
+        "docs_too_many": "You reached the limit of {max} documents. Delete one with /documentos.",
+        "docs_too_large": "The file exceeds the {mb} MB limit.",
+        "docs_unsupported": "Unsupported format. Send PDF, DOCX, TXT or MD.",
+        "docs_received": "Got {filename}. Indexing…",
+        "docs_indexed": "Document {filename} is ready: {chunks} chunks indexed.",
+        "docs_failed": "Could not index {filename}: {error}",
+        "docs_deleted": "Document deleted.",
+        "docs_delete_button": "Delete ✕",
+        "docs_download_failed": "Could not download the file from Telegram.",
+        "docs_list_closed": "List closed.",
+        # Support
+        "support_intro": (
+            "Tell me what you need and I'll pass it to the support team. "
+            "Type /salir when you're done."
+        ),
+        "support_sent": "Message sent to support. Keep typing or /salir when done.",
+        "support_exit": "Support chat paused. Use /soporte to continue.",
+        "support_user_header": "📨 Support #{ticket_id} — {user_label}:\n\n{text}",
+        "support_reply_button": "Reply",
+        "support_ask_reply": "Write the reply for ticket #{ticket_id} (/cancelar to exit).",
+        "support_reply_sent": "Reply sent to user {user_id}.",
+        "support_reply_delivery_failed": (
+            "Could not deliver the reply to the user (they may have blocked the bot)."
+        ),
+        "support_user_reply_header": "💬 Support reply:\n\n{text}",
+        "support_no_tickets": "There are no open tickets.",
+        "support_tickets_header": "Support tickets:",
+        "support_ticket_line": "#{id} — user {user_id} — {status} — {when}",
+        "support_ticket_reply_button": "#{id}",
+        "support_close_button": "Close",
+        "support_ticket_closed": "Ticket #{id} closed.",
+        # Admin
+        "admin_menu": (
+            "Admin panel:\n"
+            "/stats — statistics\n"
+            "/broadcast — message all users\n"
+            "/tickets — support tickets\n"
+            "/usuarios — recent users\n"
+            "/bloquear <id> — block a user\n"
+            "/desbloquear <id> — unblock a user"
+        ),
+        "admin_stats": (
+            "Statistics:\n"
+            "• Users: {users} (active 24h: {active})\n"
+            "• Conversations: {conversations}\n"
+            "• Ready documents: {documents}\n"
+            "• Messages today: {messages_today}\n"
+            "• Open tickets: {tickets}"
+        ),
+        "admin_broadcast_prompt": "Send the broadcast text. /cancelar to exit.",
+        "admin_broadcast_preview": (
+            "Preview:\n\n{text}\n\nIt will be sent to {total} users. Confirm?"
+        ),
+        "admin_broadcast_confirm": "Send",
+        "admin_broadcast_cancel": "Cancel",
+        "admin_broadcast_empty": "There are no users to send to.",
+        "admin_broadcast_started": "Sending to {total} users…",
+        "admin_broadcast_progress": "Sending… {sent}/{total} delivered, {failed} failed",
+        "admin_broadcast_done": (
+            "Broadcast finished: {sent} delivered, {failed} failed out of {total}."
+        ),
+        "admin_broadcast_failed": "Broadcast failed: {error}",
+        "admin_broadcast_cancelled": "Broadcast cancelled.",
+        "admin_users_header": "Recent users:",
+        "admin_user_line": "{id} · @{username} · {name} · {status}",
+        "admin_user_blocked": "blocked",
+        "admin_user_active": "active",
+        "admin_blocked_ok": "User {id} blocked.",
+        "admin_unblocked_ok": "User {id} unblocked.",
+        "admin_user_not_found": "User not found.",
+        "admin_usage": "Usage: {command} <id>",
+        "admin_only": "This command is for administrators only.",
+    },
+}
+
+
+def normalize_language(language_code: str | None) -> str:
+    code = (language_code or "").lower()
+    if code.startswith("en"):
+        return "en"
+    return "es"
+
+
+def t(language: str, key: str, **kwargs: object) -> str:
+    """Translate a key, falling back to Spanish if an English one is missing."""
+    lang = normalize_language(language)
+    table = _TEXTS.get(lang) or _TEXTS["es"]
+    template = table.get(key) or _TEXTS["es"][key]
+    return template.format(**kwargs) if kwargs else template

@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import math
+
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+from app.llm.providers import BASE_URL_PRESETS, PROVIDERS
+from app.telegram.texts import t
+
+MODELS_PER_PAGE = 8
+
+
+def markup(rows: list[list[tuple[str, str]]]) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=text, callback_data=data) for text, data in row]
+            for row in rows
+            if row
+        ]
+    )
+
+
+def providers_keyboard(language: str) -> InlineKeyboardMarkup:
+    rows = [[(info.label, f"onb:provider:{info.provider.value}")] for info in PROVIDERS]
+    rows.append([(t(language, "cancel_button"), "onb:cancel")])
+    return markup(rows)
+
+
+def base_url_keyboard(language: str) -> InlineKeyboardMarkup:
+    rows = [
+        [(f"{label} — {url}", f"onb:url:{index}")]
+        for index, (label, url) in enumerate(BASE_URL_PRESETS)
+    ]
+    rows.append([(t(language, "onb_base_url_custom_button"), "onb:url:custom")])
+    rows.append([(t(language, "cancel_button"), "onb:cancel")])
+    return markup(rows)
+
+
+def model_page_keyboard(
+    language: str, models: list[str], page: int, page_size: int = MODELS_PER_PAGE
+) -> InlineKeyboardMarkup:
+    pages = max(1, math.ceil(len(models) / page_size))
+    page = max(0, min(page, pages - 1))
+    start = page * page_size
+    rows: list[list[tuple[str, str]]] = [
+        [(name, f"onb:model:{start + offset}")]
+        for offset, name in enumerate(models[start : start + page_size])
+    ]
+    rows.append([(t(language, "onb_other_model"), "onb:model:custom")])
+    navigation: list[tuple[str, str]] = []
+    if page > 0:
+        navigation.append((t(language, "onb_prev"), f"onb:page:{page - 1}"))
+    if page < pages - 1:
+        navigation.append((t(language, "onb_next"), f"onb:page:{page + 1}"))
+    if navigation:
+        rows.append(navigation)
+    rows.append([(t(language, "cancel_button"), "onb:cancel")])
+    return markup(rows)
+
+
+def conversations_keyboard(language: str, conversations: list[tuple[int, str, str]]) -> InlineKeyboardMarkup:
+    rows = [
+        [(f"{title} · {when}", f"conv:{conversation_id}")]
+        for conversation_id, title, when in conversations
+    ]
+    rows.append([(t(language, "cancel_button"), "conv:close")])
+    return markup(rows)
+
+
+def documents_keyboard(
+    language: str, documents: list[tuple[int, str]]
+) -> InlineKeyboardMarkup:
+    rows = [
+        [(f"{t(language, 'docs_delete_button')} #{document_id} {filename[:30]}", f"doc:del:{document_id}")]
+        for document_id, filename in documents
+    ]
+    rows.append([(t(language, "cancel_button"), "doc:close")])
+    return markup(rows)
+
+
+def support_reply_keyboard(language: str, ticket_id: int) -> InlineKeyboardMarkup:
+    return markup(
+        [[(t(language, "support_reply_button"), f"support:reply:{ticket_id}")]]
+    )
+
+
+def support_tickets_keyboard(
+    language: str, tickets: list[tuple[int, str]]
+) -> InlineKeyboardMarkup:
+    rows = [
+        [
+            (t(language, "support_ticket_reply_button", id=ticket_id), f"support:reply:{ticket_id}"),
+            (f"{t(language, 'support_close_button')} #{ticket_id}", f"support:close:{ticket_id}"),
+        ]
+        for ticket_id, _status in tickets
+    ]
+    return markup(rows)
+
+
+def broadcast_confirm_keyboard(language: str) -> InlineKeyboardMarkup:
+    return markup(
+        [
+            [
+                (t(language, "admin_broadcast_confirm"), "bc:send"),
+                (t(language, "admin_broadcast_cancel"), "bc:cancel"),
+            ]
+        ]
+    )
