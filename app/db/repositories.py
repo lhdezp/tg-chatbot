@@ -168,6 +168,25 @@ class CredentialRepository:
         )
         return bool(result.rowcount)
 
+    async def update_generation(
+        self,
+        user_id: int,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> bool:
+        values: dict[str, object] = {"updated_at": func.now()}
+        if temperature is not None:
+            values["temperature"] = temperature
+        if max_tokens is not None:
+            values["max_tokens"] = max_tokens
+        result = await self.session.execute(
+            update(UserCredential)
+            .where(UserCredential.user_id == user_id)
+            .values(**values)
+        )
+        return bool(result.rowcount)
+
     async def delete(self, user_id: int) -> bool:
         result = await self.session.execute(
             delete(UserCredential).where(UserCredential.user_id == user_id)

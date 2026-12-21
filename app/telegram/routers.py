@@ -9,6 +9,7 @@ from app.telegram.handlers import (
     documents,
     fallback,
     onboarding,
+    settings,
     support,
 )
 
@@ -19,6 +20,7 @@ def build_root_router() -> Router:
     root = Router(name="root")
     root.include_router(common.router)
     root.include_router(onboarding.router)
+    root.include_router(settings.router)
     root.include_router(support.router)
     root.include_router(documents.router)
     root.include_router(admin.router)

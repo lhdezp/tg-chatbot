@@ -39,6 +39,7 @@ def build_commands() -> list[BotCommand]:
         BotCommand(command="help", description="Ayuda"),
         BotCommand(command="config", description="Configurar proveedor y API key"),
         BotCommand(command="modelo", description="Cambiar de modelo"),
+        BotCommand(command="ajustes", description="Temperatura y máximo de tokens"),
         BotCommand(command="nuevo", description="Nueva conversación"),
         BotCommand(command="conversaciones", description="Cambiar de conversación"),
         BotCommand(command="documentos", description="Mis documentos"),

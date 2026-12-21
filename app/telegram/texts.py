@@ -13,6 +13,7 @@ _TEXTS: dict[str, dict[str, str]] = {
             "/start — inicio y configuración\n"
             "/config — volver a configurar proveedor, URL y API key\n"
             "/modelo — cambiar el modelo\n"
+            "/ajustes — cambiar temperatura y máximo de tokens\n"
             "/nuevo — iniciar una conversación nueva\n"
             "/conversaciones — cambiar de conversación\n"
             "/documentos — gestionar tus documentos\n"
@@ -72,6 +73,31 @@ _TEXTS: dict[str, dict[str, str]] = {
             "No se pudo descifrar tu API key. Usa /config para guardarla de nuevo."
         ),
         "empty_models": "El proveedor no devolvió modelos disponibles.",
+        # Generation settings
+        "settings_title": (
+            "Ajustes de generación:\n"
+            "• Temperatura: {temperature}\n"
+            "• Máx. tokens: {max_tokens}\n\n"
+            "¿Qué quieres cambiar?"
+        ),
+        "settings_temperature_button": "Temperatura",
+        "settings_max_tokens_button": "Máx. tokens",
+        "settings_ask_temperature": (
+            "Envía la temperatura entre {min} y {max} (por ejemplo 0.7). "
+            "/cancelar para salir."
+        ),
+        "settings_ask_max_tokens": (
+            "Envía el máximo de tokens entre {min} y {max} (por ejemplo 2048). "
+            "/cancelar para salir."
+        ),
+        "settings_invalid_temperature": (
+            "Valor no válido. Debe ser un número entre {min} y {max}."
+        ),
+        "settings_invalid_max_tokens": (
+            "Valor no válido. Debe ser un entero entre {min} y {max}."
+        ),
+        "settings_saved_temperature": "Temperatura actualizada a {value}.",
+        "settings_saved_max_tokens": "Máximo de tokens actualizado a {value}.",
         # Chat
         "chat_quota_exceeded": (
             "Alcanzaste el límite diario de {limit} mensajes. Se renueva a medianoche UTC."
@@ -190,6 +216,7 @@ _TEXTS: dict[str, dict[str, str]] = {
             "/start — home and setup\n"
             "/config — configure provider, URL and API key again\n"
             "/modelo — change the model\n"
+            "/ajustes — change temperature and max tokens\n"
             "/nuevo — start a new conversation\n"
             "/conversaciones — switch conversations\n"
             "/documentos — manage your documents\n"
@@ -247,6 +274,31 @@ _TEXTS: dict[str, dict[str, str]] = {
             "Could not decrypt your API key. Use /config to store it again."
         ),
         "empty_models": "The provider returned no available models.",
+        # Generation settings
+        "settings_title": (
+            "Generation settings:\n"
+            "• Temperature: {temperature}\n"
+            "• Max tokens: {max_tokens}\n\n"
+            "What do you want to change?"
+        ),
+        "settings_temperature_button": "Temperature",
+        "settings_max_tokens_button": "Max tokens",
+        "settings_ask_temperature": (
+            "Send the temperature between {min} and {max} (for example 0.7). "
+            "/cancelar to exit."
+        ),
+        "settings_ask_max_tokens": (
+            "Send the max tokens between {min} and {max} (for example 2048). "
+            "/cancelar to exit."
+        ),
+        "settings_invalid_temperature": (
+            "Invalid value. It must be a number between {min} and {max}."
+        ),
+        "settings_invalid_max_tokens": (
+            "Invalid value. It must be an integer between {min} and {max}."
+        ),
+        "settings_saved_temperature": "Temperature updated to {value}.",
+        "settings_saved_max_tokens": "Max tokens updated to {value}.",
         # Chat
         "chat_quota_exceeded": (
             "You reached the daily limit of {limit} messages. It resets at midnight UTC."

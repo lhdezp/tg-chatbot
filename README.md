@@ -74,6 +74,7 @@ uv run python -m app.main
 | `/start` | Inicio y configuración inicial |
 | `/config` | Configurar proveedor, URL base, API key y modelo |
 | `/modelo` | Cambiar de modelo |
+| `/ajustes` | Cambiar temperatura y máximo de tokens |
 | `/nuevo` | Nueva conversación |
 | `/conversaciones` | Cambiar de conversación |
 | `/documentos` | Listar y eliminar documentos |

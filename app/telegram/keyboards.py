@@ -106,3 +106,15 @@ def broadcast_confirm_keyboard(language: str) -> InlineKeyboardMarkup:
             ]
         ]
     )
+
+
+def settings_keyboard(language: str) -> InlineKeyboardMarkup:
+    return markup(
+        [
+            [
+                (t(language, "settings_temperature_button"), "set:temperature"),
+                (t(language, "settings_max_tokens_button"), "set:max_tokens"),
+            ],
+            [(t(language, "cancel_button"), "set:cancel")],
+        ]
+    )
