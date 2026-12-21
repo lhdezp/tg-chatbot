@@ -67,6 +67,35 @@ def conversations_keyboard(language: str, conversations: list[tuple[int, str, st
     return markup(rows)
 
 
+def conversation_actions_keyboard(
+    language: str, conversation_id: int
+) -> InlineKeyboardMarkup:
+    return markup(
+        [
+            [
+                (t(language, "chat_rename_button"), f"conv:rename:{conversation_id}"),
+                (t(language, "chat_delete_button"), f"conv:delete:{conversation_id}"),
+            ]
+        ]
+    )
+
+
+def conversation_delete_confirm_keyboard(
+    language: str, conversation_id: int
+) -> InlineKeyboardMarkup:
+    return markup(
+        [
+            [
+                (
+                    t(language, "chat_delete_confirm_button"),
+                    f"conv:delete_ok:{conversation_id}",
+                ),
+                (t(language, "cancel_button"), f"conv:actions:{conversation_id}"),
+            ]
+        ]
+    )
+
+
 def documents_keyboard(
     language: str, documents: list[tuple[int, str, str]]
 ) -> InlineKeyboardMarkup:

@@ -11,7 +11,7 @@ Asistente de IA privado para Telegram. Cada usuario conecta **su propia API key*
 - **Notas de voz**: transcripción con Whisper usando la API compatible con OpenAI del usuario.
 - **Soporte**: el usuario escribe por `/soporte` y los admins reciben el mensaje con botones para responder o ver el historial; el diálogo queda en un ticket.
 - **Admin**: difusión masiva inmediata o programada en UTC con cancelación, reintentos y estado de fallo; estadísticas, listado de usuarios, roles, bloqueo/desbloqueo y gestión de tickets.
-- **Límites y registro de uso**: cuota diaria de mensajes por usuario, tokens y latencia por respuesta en `usage_log`.
+- **Límites y registro de uso**: cuota diaria de mensajes por usuario, cooldown y bloqueo de mensajes simultáneos, tokens y latencia por respuesta en `usage_log`.
 - **Bilingüe** español/inglés según el idioma de Telegram.
 
 ## Stack
@@ -76,7 +76,7 @@ uv run python -m app.main
 | `/modelo` | Cambiar de modelo |
 | `/ajustes` | Cambiar temperatura y máximo de tokens |
 | `/nuevo` | Nueva conversación |
-| `/conversaciones` | Cambiar de conversación |
+| `/conversaciones` | Cambiar, renombrar o eliminar conversaciones |
 | `/documentos` | Listar, reintentar/reindexar y eliminar documentos |
 | `/soporte` | Hablar con soporte (`/salir` para terminar) |
 | `/cancelar` | Cancelar la operación actual |

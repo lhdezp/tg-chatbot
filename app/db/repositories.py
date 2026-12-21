@@ -478,12 +478,22 @@ class ConversationRepository:
             .values(last_activity_at=func.now())
         )
 
-    async def rename(self, conversation_id: int, title: str) -> None:
-        await self.session.execute(
+    async def rename(self, conversation_id: int, user_id: int, title: str) -> bool:
+        result = await self.session.execute(
             update(Conversation)
-            .where(Conversation.id == conversation_id)
+            .where(Conversation.id == conversation_id, Conversation.user_id == user_id)
             .values(title=title[:120])
         )
+        return bool(result.rowcount)
+
+    async def delete(self, conversation_id: int, user_id: int) -> bool:
+        result = await self.session.execute(
+            delete(Conversation).where(
+                Conversation.id == conversation_id,
+                Conversation.user_id == user_id,
+            )
+        )
+        return bool(result.rowcount)
 
     async def count_all(self) -> int:
         return int(

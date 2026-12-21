@@ -38,6 +38,7 @@ class Settings(BaseSettings):
 
     # Per-user limits.
     daily_message_limit: int = 100
+    message_cooldown_seconds: float = 1.5
     max_document_size_mb: int = 20
     max_documents_per_user: int = 20
 

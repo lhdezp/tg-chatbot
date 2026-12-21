@@ -109,6 +109,23 @@ _TEXTS: dict[str, dict[str, str]] = {
         "chat_conversations_empty": "Todavía no tienes conversaciones.",
         "chat_conversations_title": "Tus conversaciones recientes. Toca una para activarla:",
         "chat_conversation_active": "Conversación activa: {title}",
+        "chat_rename_button": "Renombrar",
+        "chat_delete_button": "Eliminar",
+        "chat_ask_rename": (
+            "Título actual: {title}\n\n"
+            "Envía el nuevo título (máx. {max} caracteres) o /cancelar."
+        ),
+        "chat_rename_invalid": (
+            "Título no válido. Debe tener entre 1 y {max} caracteres."
+        ),
+        "chat_renamed": "Conversación renombrada a: {title}",
+        "chat_confirm_delete": (
+            "¿Eliminar la conversación «{title}»? Se borrará también su memoria."
+        ),
+        "chat_delete_confirm_button": "Sí, eliminar",
+        "chat_deleted": "Conversación eliminada.",
+        "chat_busy": "Aún estoy respondiendo tu mensaje anterior. Espera a que termine.",
+        "chat_cooldown": "Espera {seconds} s antes de enviar otro mensaje.",
         "chat_transcription_unsupported": (
             "No puedo transcribir notas de voz con tu proveedor actual. "
             "Escríbeme el mensaje o usa un proveedor compatible con OpenAI (Whisper)."
@@ -356,6 +373,23 @@ _TEXTS: dict[str, dict[str, str]] = {
         "chat_conversations_empty": "You don't have any conversations yet.",
         "chat_conversations_title": "Your recent conversations. Tap one to activate it:",
         "chat_conversation_active": "Active conversation: {title}",
+        "chat_rename_button": "Rename",
+        "chat_delete_button": "Delete",
+        "chat_ask_rename": (
+            "Current title: {title}\n\n"
+            "Send the new title (max {max} characters) or /cancelar."
+        ),
+        "chat_rename_invalid": (
+            "Invalid title. It must be between 1 and {max} characters."
+        ),
+        "chat_renamed": "Conversation renamed to: {title}",
+        "chat_confirm_delete": (
+            'Delete the conversation "{title}"? Its memory will be erased too.'
+        ),
+        "chat_delete_confirm_button": "Yes, delete",
+        "chat_deleted": "Conversation deleted.",
+        "chat_busy": "I'm still answering your previous message. Wait until it finishes.",
+        "chat_cooldown": "Wait {seconds}s before sending another message.",
         "chat_transcription_unsupported": (
             "I can't transcribe voice notes with your current provider. "
             "Type your message or use an OpenAI-compatible provider (Whisper)."

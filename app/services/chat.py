@@ -110,6 +110,18 @@ class ChatService:
             has_documents=has_documents,
         )
 
+    async def delete_thread(self, thread_id: str) -> None:
+        """Remove persisted checkpoint state for a deleted conversation."""
+        checkpointer = getattr(self._graph, "checkpointer", None)
+        deleter = getattr(checkpointer, "adelete_thread", None)
+        if deleter is None:
+            logger.warning(
+                "Checkpointer does not support deleting threads; state for %s was kept",
+                thread_id,
+            )
+            return
+        await deleter(thread_id)
+
     async def stream_reply(
         self,
         *,
